@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nebula — Build Faster, Ship Smarter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-bg:      #0e0e10;
+      --color-surface: #1a1a1d;
+      --color-border:  #2c2c30;
+      --color-primary: #6c63ff;
+      --color-accent:  #ff6584;
+      --color-text:    #e8e8f0;
+      --color-muted:   #7070a0;
+      --radius-sm:     4px;
+      --radius-md:     8px;
+      --radius-lg:     16px;
+      --font-sans:     'Syne', sans-serif;
+      --font-mono:     'JetBrains Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      background-size: 200px;
+      opacity: 0.4;
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--color-bg); }
+    ::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 3px; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 48px; height: 64px;
+      background: rgba(14,14,16,0.85);
+      backdrop-filter: blur(16px) saturate(140%);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .nav-logo {
+      font-size: 20px; font-weight: 800; letter-spacing: -0.03em;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      background-clip: text;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; gap: 36px; list-style: none; }
+    .nav-links a {
+      color: var(--color-muted); text-decoration: none;
+      font-size: 14px; font-weight: 600; letter-spacing: 0.04em;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--color-text); }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    #theme-toggle {
+      background: none; border: 1px solid var(--color-border);
+      color: var(--color-text); width: 36px; height: 36px;
+      border-radius: 8px; cursor: pointer; font-size: 16px;
+      transition: border-color 0.2s;
+    }
+    #theme-toggle:hover { border-color: var(--color-primary); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px; border-radius: var(--radius-md);
+      font-family: var(--font-sans); font-weight: 700;
+      font-size: 14px; cursor: pointer; transition: all 0.2s;
+      border: none; text-decoration: none; letter-spacing: 0.02em;
+    }
+    .btn-primary {
+      background: var(--color-primary); color: #fff;
+      box-shadow: 0 0 0 0 rgba(108,99,255,0.4);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(108,99,255,0.35);
+    }
+    .btn-ghost {
+      background: transparent; color: var(--color-text);
+      border: 1px solid var(--color-border);
+    }
+    .btn-ghost:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+    /* ── HERO ── */
+    #home {
+      min-height: 100vh; display: flex; align-items: center;
+      padding: 96px 48px 64px;
+      position: relative; overflow: hidden;
+    }
+    .hero-glow {
+      position: absolute; top: -20%; right: -10%;
+      width: 700px; height: 700px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(108,99,255,0.18) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .hero-glow-2 {
+      position: absolute; bottom: -10%; left: -5%;
+      width: 500px; height: 500px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,101,132,0.12) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .hero-inner { max-width: 720px; position: relative; z-index: 1; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      border: 1px solid rgba(108,99,255,0.35);
+      background: rgba(108,99,255,0.1);
+      font-size: 12px; font-weight: 600; color: var(--color-primary);
+      letter-spacing: 0.08em; text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+    .hero-badge-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--color-primary);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.5; transform: scale(0.8); }
+    }
+    .hero-title {
+      font-size: clamp(44px, 6vw, 80px);
+      font-weight: 800; line-height: 1.05;
+      letter-spacing: -0.04em; margin-bottom: 28px;
+    }
+    .hero-title span.grad {
+      background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+      background-clip: text;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      font-size: 18px; color: var(--color-muted); max-width: 520px;
+      margin-bottom: 44px; line-height: 1.7; font-family: 'Inter', sans-serif;
+    }
+    .hero-ctas { display: flex; gap: 14px; flex-wrap: wrap; }
+    .hero-stats {
+      margin-top: 72px; display: flex; gap: 48px; flex-wrap: wrap;
+    }
+    .hero-stat-num {
+      font-size: 36px; font-weight: 800;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, var(--color-text), var(--color-muted));
+      background-clip: text;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-stat-label { font-size: 13px; color: var(--color-muted); margin-top: 4px; font-family: 'Inter', sans-serif; }
+
+    /* ── SECTION SHARED ── */
+    section { padding: 96px 48px; position: relative; z-index: 1; }
+    .section-label {
+      font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--color-primary); font-weight: 700; margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: clamp(28px, 4vw, 44px); font-weight: 800;
+      letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 18px;
+    }
+    .section-sub {
+      font-size: 16px; color: var(--color-muted); max-width: 560px;
+      line-height: 1.7; font-family: 'Inter', sans-serif;
+    }
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--color-border), transparent);
+      margin: 0 48px;
+    }
+
+    /* ── FEATURES ── */
+    #features { background: var(--color-bg); }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 24px; margin-top: 64px;
+    }
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 32px; transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+      opacity: 0; transform: translateY(24px);
+    }
+    .card:hover {
+      border-color: var(--color-primary);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(108,99,255,0.15);
+    }
+    .card-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; margin-bottom: 20px;
+      background: rgba(108,99,255,0.12);
+    }
+    .card h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+    .card p  { font-size: 14px; color: var(--color-muted); line-height: 1.7; font-family: 'Inter', sans-serif; }
+
+    /* ── METRICS ── */
+    #metrics {
+      background: linear-gradient(135deg, rgba(108,99,255,0.06) 0%, rgba(255,101,132,0.04) 100%);
+      border-top: 1px solid var(--color-border);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 32px; margin-top: 56px;
+    }
+    .metric-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg); padding: 28px;
+      opacity: 0; transform: translateY(24px);
+    }
+    .metric-label  { font-size: 12px; color: var(--color-muted); letter-spacing: 0.06em; text-transform: uppercase; font-family: 'Inter', sans-serif; }
+    .metric-value  { font-size: 32px; font-weight: 800; letter-spacing: -0.04em; margin: 8px 0 16px; }
+    .metric-canvas { width: 100%; height: 52px; }
+
+    /* ── PRICING ── */
+    #pricing { background: var(--color-bg); }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px; margin-top: 64px; align-items: start;
+    }
+    .plan {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg); padding: 36px;
+      background: var(--color-surface);
+      opacity: 0; transform: translateY(24px);
+      transition: border-color 0.25s;
+    }
+    .plan.featured {
+      border-color: var(--color-primary);
+      background: linear-gradient(145deg, rgba(108,99,255,0.08), var(--color-surface));
+      position: relative;
+    }
+    .plan-badge {
+      position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+      background: var(--color-primary); color: #fff;
+      font-size: 11px; font-weight: 700; padding: 4px 14px;
+      border-radius: 999px; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .plan-name  { font-size: 14px; font-weight: 700; color: var(--color-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .plan-price { font-size: 44px; font-weight: 800; letter-spacing: -0.04em; margin: 14px 0 6px; }
+    .plan-price sup { font-size: 22px; vertical-align: top; margin-top: 10px; font-weight: 700; }
+    .plan-price sub { font-size: 15px; color: var(--color-muted); }
+    .plan-desc  { font-size: 14px; color: var(--color-muted); margin-bottom: 28px; font-family: 'Inter', sans-serif; }
+    .plan-features { list-style: none; margin-bottom: 32px; display: flex; flex-direction: column; gap: 12px; }
+    .plan-features li { font-size: 14px; display: flex; gap: 10px; align-items: flex-start; font-family: 'Inter', sans-serif; }
+    .plan-features li::before { content: '✓'; color: var(--color-primary); font-weight: 700; flex-shrink: 0; }
+    .plan-features li.off { color: var(--color-muted); }
+    .plan-features li.off::before { content: '×'; color: var(--color-border); }
+
+    /* ── TESTIMONIALS ── */
+    #testimonials { background: var(--color-bg); }
+    .testi-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 24px; margin-top: 64px;
+    }
+    .testi-card {
+      background: var(--color-surface); border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg); padding: 28px;
+      opacity: 0; transform: translateY(24px);
+    }
+    .testi-stars { color: #f0a500; font-size: 14px; margin-bottom: 14px; letter-spacing: 3px; }
+    .testi-quote { font-size: 15px; line-height: 1.7; color: var(--color-muted); font-family: 'Inter', sans-serif; margin-bottom: 20px; }
+    .testi-author { display: flex; align-items: center; gap: 12px; }
+    .testi-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .testi-name { font-size: 14px; font-weight: 700; }
+    .testi-role { font-size: 12px; color: var(--color-muted); font-family: 'Inter', sans-serif; }
+
+    /* ── CONTACT ── */
+    #contact {
+      background: linear-gradient(135deg, rgba(108,99,255,0.05), rgba(255,101,132,0.03));
+      border-top: 1px solid var(--color-border);
+    }
+    .contact-inner { max-width: 520px; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; letter-spacing: 0.03em; }
+    .form-group input, .form-group textarea {
+      width: 100%; padding: 12px 16px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      color: var(--color-text); font-family: 'Inter', sans-serif; font-size: 15px;
+      transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    }
+    .form-group input:focus, .form-group textarea:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+    }
+    .form-group textarea { resize: vertical; min-height: 120px; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--color-surface);
+      border-top: 1px solid var(--color-border);
+      padding: 48px; display: flex;
+      justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 24px;
+    }
+    .footer-logo {
+      font-size: 18px; font-weight: 800;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      background-clip: text;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .footer-copy { font-size: 13px; color: var(--color-muted); font-family: 'Inter', sans-serif; }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a { font-size: 13px; color: var(--color-muted); text-decoration: none; transition: color 0.2s; font-family: 'Inter', sans-serif; }
+    .footer-links a:hover { color: var(--color-text); }
+
+    /* ── LOGO BAR ── */
+    .logo-bar {
+      padding: 32px 48px;
+      border-top: 1px solid var(--color-border);
+      border-bottom: 1px solid var(--color-border);
+      display: flex; align-items: center; justify-content: center;
+      flex-wrap: wrap; gap: 48px;
+    }
+    .logo-bar-label { font-size: 12px; color: var(--color-muted); letter-spacing: 0.1em; text-transform: uppercase; font-family: 'Inter', sans-serif; }
+    .logo-pill {
+      padding: 8px 20px; border: 1px solid var(--color-border);
+      border-radius: 999px; font-size: 13px; font-weight: 600;
+      color: var(--color-muted); letter-spacing: 0.04em;
+    }
+
+    /* ── MEDIA ── */
+    @media (max-width: 768px) {
+      nav { padding: 0 20px; }
+      .nav-links { display: none; }
+      section, #home { padding: 72px 20px; }
+      .hero-stats { gap: 28px; }
+      footer { flex-direction: column; text-align: center; }
+      .logo-bar { padding: 24px 20px; gap: 20px; }
+    }
+
+    /* ── FADE-IN KEYFRAME ── */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">Nebula</div>
+    <ul class="nav-links">
+      <li><a href="#home">Home</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#metrics">Metrics</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+      <button id="theme-toggle">🌙</button>
+      <a href="#pricing" class="btn btn-ghost">Log in</a>
+      <a href="#" class="btn btn-primary" id="cta-btn">Get started</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section id="home">
+    <div class="hero-glow"></div>
+    <div class="hero-glow-2"></div>
+    <div class="hero-inner">
+      <div class="hero-badge"><span class="hero-badge-dot"></span>Now in public beta</div>
+      <h1 class="hero-title">Build products<br><span class="grad">people love</span></h1>
+      <p class="hero-sub">Nebula is the all-in-one platform for modern product teams — design, ship, and scale faster than ever before.</p>
+      <div class="hero-ctas">
+        <button class="btn btn-primary" id="cta-btn" style="font-size:16px;padding:14px 30px;">
+          Start for free →
+        </button>
+        <a href="#features" class="btn btn-ghost" style="font-size:16px;padding:14px 30px;">See how it works</a>
+      </div>
+      <div class="hero-stats">
+        <div><div class="hero-stat-num">12k+</div><div class="hero-stat-label">Teams onboarded</div></div>
+        <div><div class="hero-stat-num">99.9%</div><div class="hero-stat-label">Uptime SLA</div></div>
+        <div><div class="hero-stat-num">4.9★</div><div class="hero-stat-label">Average rating</div></div>
+        <div><div class="hero-stat-num">&lt;50ms</div><div class="hero-stat-label">Avg. response time</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOGO BAR -->
+  <div class="logo-bar">
+    <span class="logo-bar-label">Trusted by teams at</span>
+    <span class="logo-pill">Vercel</span>
+    <span class="logo-pill">Stripe</span>
+    <span class="logo-pill">Linear</span>
+    <span class="logo-pill">Figma</span>
+    <span class="logo-pill">Notion</span>
+    <span class="logo-pill">Loom</span>
+  </div>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="section-label">Features</div>
+    <h2 class="section-title">Everything you need,<br>nothing you don't</h2>
+    <p class="section-sub">Nebula gives your team superpowers — from design tokens to deployment pipelines, all in one unified workspace.</p>
+    <div class="features-grid">
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3>Lightning Deploy</h3>
+        <p>Push to production in seconds with zero-config CI/CD. Previews auto-generated on every pull request, with instant rollback support.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎨</div>
+        <h3>Design System Sync</h3>
+        <p>Your design tokens, component library, and docs stay in sync automatically. One source of truth for every team, forever.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📊</div>
+        <h3>Real-time Analytics</h3>
+        <p>Track core web vitals, user journeys, and conversion funnels with zero instrumentation. Just ship and we handle the rest.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔒</div>
+        <h3>Enterprise Security</h3>
+        <p>SOC 2 Type II certified, end-to-end encryption, SSO with any SAML provider, and granular role-based access controls.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🤝</div>
+        <h3>Multiplayer Editing</h3>
+        <p>See your teammates' cursors live. Comment on anything — a component, a line of code, or a metric. Async or real-time.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🧩</div>
+        <h3>1000+ Integrations</h3>
+        <p>Connect GitHub, Jira, Slack, Linear, Datadog, Sentry, and hundreds more in one click. No YAML wrangling required.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- METRICS -->
+  <section id="metrics">
+    <div class="section-label">Performance</div>
+    <h2 class="section-title">Numbers that matter</h2>
+    <p class="section-sub">Live data from our infrastructure. We publish our metrics openly because we believe in radical transparency.</p>
+    <div class="metrics-grid">
+      <div class="metric-card card">
+        <div class="metric-label">Deployments today</div>
+        <div class="metric-value" style="color: var(--color-primary)">48,291</div>
+        <canvas class="metric-canvas" data-sparkline="120,180,140,200,175,220,195,240,210,260,230,280" data-color="#6c63ff"></canvas>
+      </div>
+      <div class="metric-card card">
+        <div class="metric-label">Avg. build time</div>
+        <div class="metric-value" style="color: #3ecf8e">23s</div>
+        <canvas class="metric-canvas" data-sparkline="55,48,52,40,38,42,36,33,30,28,25,23" data-color="#3ecf8e"></canvas>
+      </div>
+      <div class="metric-card card">
+        <div class="metric-label">API latency (p99)</div>
+        <div class="metric-value" style="color: #f0a500">47ms</div>
+        <canvas class="metric-canvas" data-sparkline="80,72,68,74,61,58,62,55,52,50,48,47" data-color="#f0a500"></canvas>
+      </div>
+      <div class="metric-card card">
+        <div class="metric-label">Active teams</div>
+        <div class="metric-value" style="color: var(--color-accent)">12.4k</div>
+        <canvas class="metric-canvas" data-sparkline="8000,8500,9200,9800,10100,10600,11000,11400,11800,12000,12200,12400" data-color="#ff6584"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- PRICING -->
+  <section id="pricing">
+    <div class="section-label">Pricing</div>
+    <h2 class="section-title">Honest pricing,<br>no surprises</h2>
+    <p class="section-sub">Start free, scale as you grow. All plans include unlimited projects and our best-in-class uptime guarantee.</p>
+    <div class="pricing-grid">
+      <div class="plan card">
+        <div class="plan-name">Hobby</div>
+        <div class="plan-price"><sup>$</sup>0<sub>/mo</sub></div>
+        <div class="plan-desc">For side projects and personal exploration.</div>
+        <ul class="plan-features">
+          <li>3 projects</li>
+          <li>100 deploys / month</li>
+          <li>Community support</li>
+          <li>Basic analytics</li>
+          <li class="off">Custom domains</li>
+          <li class="off">Team seats</li>
+        </ul>
+        <a href="#" class="btn btn-ghost" style="width:100%;justify-content:center;">Get started free</a>
+      </div>
+      <div class="plan card featured">
+        <div class="plan-badge">Most popular</div>
+        <div class="plan-name">Pro</div>
+        <div class="plan-price"><sup>$</sup>29<sub>/mo</sub></div>
+        <div class="plan-desc">For growing teams shipping at speed.</div>
+        <ul class="plan-features">
+          <li>Unlimited projects</li>
+          <li>Unlimited deploys</li>
+          <li>Priority support</li>
+          <li>Advanced analytics</li>
+          <li>Custom domains</li>
+          <li>Up to 10 seats</li>
+        </ul>
+        <button class="btn btn-primary" id="cta-btn" style="width:100%;justify-content:center;font-size:15px;">Start 14-day trial</button>
+      </div>
+      <div class="plan card">
+        <div class="plan-name">Enterprise</div>
+        <div class="plan-price">Custom</div>
+        <div class="plan-desc">For orgs with advanced compliance and scale needs.</div>
+        <ul class="plan-features">
+          <li>Everything in Pro</li>
+          <li>SSO / SAML</li>
+          <li>Dedicated SLA</li>
+          <li>SOC 2 reports</li>
+          <li>Unlimited seats</li>
+          <li>Custom contracts</li>
+        </ul>
+        <a href="#contact" class="btn btn-ghost" style="width:100%;justify-content:center;">Talk to sales</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- TESTIMONIALS -->
+  <section id="testimonials">
+    <div class="section-label">Testimonials</div>
+    <h2 class="section-title">Loved by builders</h2>
+    <p class="section-sub">Don't take our word for it — here's what teams shipping with Nebula have to say.</p>
+    <div class="testi-grid">
+      <div class="testi-card card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-quote">"We cut our deploy time from 18 minutes to under 30 seconds. The DX is genuinely the best I've seen in 10 years of engineering."</p>
+        <div class="testi-author">
+          <div class="testi-avatar">SL</div>
+          <div><div class="testi-name">Sofia Lund</div><div class="testi-role">Staff Engineer · Stripe</div></div>
+        </div>
+      </div>
+      <div class="testi-card card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-quote">"The design system sync feature alone is worth 10× the subscription. Our design and eng teams finally speak the same language."</p>
+        <div class="testi-author">
+          <div class="testi-avatar">MK</div>
+          <div><div class="testi-name">Marcus Kim</div><div class="testi-role">Head of Design · Linear</div></div>
+        </div>
+      </div>
+      <div class="testi-card card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-quote">"We evaluated 6 platforms. Nebula was the only one that didn't make our security team cry. Enterprise-ready out of the box."</p>
+        <div class="testi-author">
+          <div class="testi-avatar">AR</div>
+          <div><div class="testi-name">Aisha Rahman</div><div class="testi-role">VP Engineering · Loom</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- CONTACT -->
+  <section id="contact">
+    <div class="contact-inner">
+      <div class="section-label">Contact</div>
+      <h2 class="section-title">Let's talk</h2>
+      <p class="section-sub" style="margin-bottom: 40px;">Have a question, a partnership idea, or want a demo? Drop us a line.</p>
+      <form id="contact-form" novalidate>
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input type="email" name="email" id="email" placeholder="you@company.com" autocomplete="off"/>
+        </div>
+        <div class="form-group">
+          <label for="message">Message</label>
+          <textarea name="message" id="message" placeholder="Tell us what you're building..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="font-size:15px;padding:13px 28px;">Send message →</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Nebula</div>
+    <div class="footer-copy">© 2025 Nebula Technologies, Inc. All rights reserved.</div>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Status</a>
+      <a href="https://github.com">GitHub</a>
+    </div>
+  </footer>
+
+  <!-- Framework (embedded separately for CTF) -->
+  <script src="app.js"></script>
+
+</body>
+</html>
